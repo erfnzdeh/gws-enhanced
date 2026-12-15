@@ -6,8 +6,9 @@
 Drive, Gmail, Calendar, and every Workspace API. Zero boilerplate. Structured JSON output. 40+ agent skills included.
 
 > [!IMPORTANT]
-> **This is a fork of [googleworkspace/cli](https://github.com/googleworkspace/cli) that adds [multiple accounts](#multiple-accounts).**
+> **This is a fork of [googleworkspace/cli](https://github.com/googleworkspace/cli) that adds [multiple accounts](#multiple-accounts) and [scheduled send](#scheduled-send).**
 > Sign in to several Google accounts and pick one per command with `--account EMAIL`.
+> Send Gmail later with `--send-at`, which the Gmail API itself can't do.
 > The fork has no prebuilt binaries, npm package or Homebrew formula. Those all install
 > upstream `gws`, which has no `--account` flag. Build this fork from source as shown in
 > [Installation](#installation).
@@ -192,6 +193,10 @@ earlier agents actually made. Read them before you start.
 - Some writes have side effects. For example, `drive permissions create` emails the person
   you share with unless you pass `"sendNotificationEmail": false` in `--params`.
 - Use `--dry-run` to check a request without sending it.
+- To send email later, add `--send-at WHEN` to `gmail +send`, `+reply`, `+reply-all` or
+  `+forward`. It needs a one-time `gmail +schedule-setup` per account, which the user must
+  finish in a browser. See [Scheduled send](#scheduled-send) and the
+  `gws-gmail-scheduled-send` skill.
 
 ## Why gws?
 
@@ -372,6 +377,41 @@ Accounts live in `~/.config/gws/accounts.toml` and
 `~/.config/gws/accounts/<email>/` (credentials, token cache, timezone cache),
 all encrypted with the same key.
 
+### Scheduled send
+
+The Gmail API can't schedule a send, so this fork adds its own. Add `--send-at WHEN` to
+`gmail +send`, `+reply`, `+reply-all` or `+forward`:
+
+```bash
+gws gmail +send --to a@example.com --subject 'Hi' --body 'Hello' --send-at '2026-12-16T09:00:00+03:30'
+gws gmail +reply --message-id MESSAGE_ID --body 'Thanks!' --send-at '+2h'
+gws gmail +schedule-list            # queued messages and the worker's health
+gws gmail +schedule-cancel --id sch_1a2b3c4d5e6f --delete-draft
+```
+
+`WHEN` is an RFC 3339 time with an offset, a local time such as `2026-12-16 09:00` (read in
+the account's Google Calendar timezone), or a relative time such as `+90m`, `+2h` or `+1d`.
+
+How it works: `--send-at` saves the message as a Gmail draft and adds a row to a spreadsheet
+named `gws scheduled send` in your Drive. An Apps Script bound to that spreadsheet runs every
+minute on Google's servers and sends the drafts that are due, so your computer can be off.
+Each account has its own queue and worker.
+
+Set it up once per account:
+
+1. Run `gws --account you@gmail.com gmail +schedule-setup`. If it asks, turn on "Google Apps
+   Script API" at <https://script.google.com/home/usersettings> and run it again.
+2. Open the `script.editorUrl` it prints, pick `install` in the function menu, press Run,
+   and approve the permissions (for an unverified-app warning: Advanced, then Go to gws
+   scheduled send worker).
+3. Run `+schedule-setup` again. It reports `"status": "ready"` once the worker is running.
+   Running it later is safe and upgrades the worker code.
+
+Limits: messages wait in Drafts rather than Gmail's Scheduled folder (don't edit them there;
+cancel and schedule again), go out within a minute or two of their time, and are dropped as
+`expired` if the worker falls more than 24 hours behind. Gmail's and Apps Script's daily
+sending limits apply.
+
 ### Coming from upstream gws
 
 The fork uses the same binary name, config directory (`~/.config/gws`), Keychain entry and
@@ -493,6 +533,9 @@ gws drive --help      # shows +upload …
 | `gmail` | `+forward` | Forward a message to new recipients |
 | `gmail` | `+triage` | Show unread inbox summary (sender, subject, date) |
 | `gmail` | `+watch` | Watch for new emails and stream them as NDJSON |
+| `gmail` | `+schedule-setup` | Set up scheduled send (`--send-at`) for an account |
+| `gmail` | `+schedule-list` | List scheduled messages and the worker's health |
+| `gmail` | `+schedule-cancel` | Cancel a scheduled message before it is sent |
 | `sheets` | `+append` | Append a row to a spreadsheet |
 | `sheets` | `+read` | Read values from a spreadsheet |
 | `docs` | `+write` | Append text to a document |

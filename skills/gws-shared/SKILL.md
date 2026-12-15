@@ -41,6 +41,12 @@ Several Google accounts can be configured. Commands that change data must name
 one with `--account EMAIL` when more than one exists. Read
 `../gws-accounts/SKILL.md` before acting on a user's behalf.
 
+## Scheduled Send
+
+Gmail's API cannot schedule a send; gws can. Add `--send-at WHEN` to
+`gmail +send`, `+reply`, `+reply-all` or `+forward`. Read
+`../gws-gmail-scheduled-send/SKILL.md` before scheduling email.
+
 ## CLI Syntax
 
 ```bash

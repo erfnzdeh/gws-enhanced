@@ -16,6 +16,7 @@ use super::Helper;
 pub mod forward;
 pub mod read;
 pub mod reply;
+pub mod schedule;
 pub mod send;
 pub mod triage;
 pub mod watch;
@@ -1438,6 +1439,10 @@ pub(super) async fn dispatch_raw_email(
     thread_id: Option<&str>,
     existing_token: Option<&str>,
 ) -> Result<(), GwsError> {
+    if let Some(when) = matches.get_one::<String>("send-at") {
+        return schedule::schedule_raw_email(matches, raw_message, thread_id, when).await;
+    }
+
     let draft = matches.get_flag("draft");
     let metadata = build_send_metadata(thread_id, draft);
     let method = resolve_mail_method(doc, draft)?;
@@ -1494,7 +1499,7 @@ pub(super) async fn dispatch_raw_email(
     Ok(())
 }
 
-/// Add common arguments shared by all mail subcommands (--attach, --cc, --bcc, --html, --dry-run, --draft).
+/// Add common arguments shared by all mail subcommands (--attach, --cc, --bcc, --html, --dry-run, --draft, --send-at).
 fn common_mail_args(cmd: Command) -> Command {
     cmd.arg(
         Arg::new("attach")
@@ -1534,6 +1539,7 @@ fn common_mail_args(cmd: Command) -> Command {
             .help("Save as draft instead of sending")
             .action(ArgAction::SetTrue),
     )
+    .arg(schedule::send_at_arg())
 }
 
 /// Add arguments shared by +reply and +reply-all (everything except --remove).
@@ -1570,7 +1576,7 @@ fn common_reply_args(cmd: Command) -> Command {
 
 impl Helper for GmailHelper {
     /// Register all Gmail helper subcommands (`+send`, `+reply`, `+reply-all`,
-    /// `+forward`, `+triage`, `+watch`) with their arguments and help text.
+    /// `+forward`, `+triage`, `+watch`, `+schedule-*`) with their arguments and help text.
     fn inject_commands(
         &self,
         mut cmd: Command,
@@ -1618,13 +1624,16 @@ EXAMPLES:
   gws gmail +send --to alice@example.com --subject 'Report' --body 'See attached' -a report.pdf
   gws gmail +send --to alice@example.com --subject 'Files' --body 'Two files' -a a.pdf -a b.csv
   gws gmail +send --to alice@example.com --subject 'Hello' --body 'Hi!' --draft
+  gws gmail +send --to alice@example.com --subject 'Hello' --body 'Hi!' --send-at '2026-12-16T09:00:00+03:30'
+  gws gmail +send --to alice@example.com --subject 'Hello' --body 'Hi!' --send-at '+2h'
 
 TIPS:
   Handles RFC 5322 formatting, MIME encoding, and base64 automatically.
   Use --from to send from a configured send-as alias instead of your primary address.
   Use -a/--attach to add file attachments. Can be specified multiple times. Total size limit: 25MB.
   With --html, use fragment tags (<p>, <b>, <a>, <br>, etc.) — no <html>/<body> wrapper needed.
-  Use --draft to save the message as a draft instead of sending it immediately.",
+  Use --draft to save the message as a draft instead of sending it immediately.
+  Use --send-at to schedule it instead (e.g. --send-at '+2h'); run `gws gmail +schedule-setup` once first.",
             ),
         );
 
@@ -1678,6 +1687,7 @@ EXAMPLES:
   gws gmail +reply --message-id 18f1a2b3c4d --body '<b>Bold reply</b>' --html
   gws gmail +reply --message-id 18f1a2b3c4d --body 'Updated version' -a updated.docx
   gws gmail +reply --message-id 18f1a2b3c4d --body 'Draft reply' --draft
+  gws gmail +reply --message-id 18f1a2b3c4d --body 'Later reply' --send-at '+1d'
 
 TIPS:
   Automatically sets In-Reply-To, References, and threadId headers.
@@ -1688,6 +1698,7 @@ TIPS:
 Use fragment tags (<p>, <b>, <a>, etc.) — no <html>/<body> wrapper needed.
   With --html, inline images in the quoted message are preserved via cid: references.
   Use --draft to save the reply as a draft instead of sending it immediately.
+  Use --send-at to schedule it instead (e.g. --send-at '+2h'); run `gws gmail +schedule-setup` once first.
   For reply-all, use +reply-all instead.",
             ),
         );
@@ -1712,6 +1723,7 @@ EXAMPLES:
   gws gmail +reply-all --message-id 18f1a2b3c4d --body '<i>Noted</i>' --html
   gws gmail +reply-all --message-id 18f1a2b3c4d --body 'Notes attached' -a notes.pdf
   gws gmail +reply-all --message-id 18f1a2b3c4d --body 'Draft reply' --draft
+  gws gmail +reply-all --message-id 18f1a2b3c4d --body 'Later reply' --send-at '2026-12-16 09:00'
 
 TIPS:
   Replies to the sender and all original To/CC recipients.
@@ -1724,7 +1736,8 @@ TIPS:
   With --html, the quoted block uses Gmail's gmail_quote CSS classes and preserves HTML formatting. \
 Use fragment tags (<p>, <b>, <a>, etc.) — no <html>/<body> wrapper needed.
   With --html, inline images in the quoted message are preserved via cid: references.
-  Use --draft to save the reply as a draft instead of sending it immediately.",
+  Use --draft to save the reply as a draft instead of sending it immediately.
+  Use --send-at to schedule it instead (e.g. --send-at '+2h'); run `gws gmail +schedule-setup` once first.",
                 ),
         );
 
@@ -1775,6 +1788,7 @@ EXAMPLES:
   gws gmail +forward --message-id 18f1a2b3c4d --to dave@example.com -a notes.pdf
   gws gmail +forward --message-id 18f1a2b3c4d --to dave@example.com --no-original-attachments
   gws gmail +forward --message-id 18f1a2b3c4d --to dave@example.com --draft
+  gws gmail +forward --message-id 18f1a2b3c4d --to dave@example.com --send-at '+3h'
 
 TIPS:
   Includes the original message with sender, date, subject, and recipients.
@@ -1786,7 +1800,8 @@ TIPS:
   Combined size of original and user attachments is limited to 25MB.
   With --html, the forwarded block uses Gmail's gmail_quote CSS classes and preserves HTML formatting. \
 Use fragment tags (<p>, <b>, <a>, etc.) — no <html>/<body> wrapper needed.
-  Use --draft to save the forward as a draft instead of sending it immediately.",
+  Use --draft to save the forward as a draft instead of sending it immediately.
+  Use --send-at to schedule it instead (e.g. --send-at '+2h'); run `gws gmail +schedule-setup` once first.",
                 ),
         );
 
@@ -1921,6 +1936,10 @@ TIPS:
                 ),
         );
 
+        for sub in schedule::schedule_commands() {
+            cmd = cmd.subcommand(sub);
+        }
+
         cmd
     }
 
@@ -1963,6 +1982,21 @@ TIPS:
 
             if let Some(matches) = matches.subcommand_matches("+watch") {
                 handle_watch(matches, sanitize_config).await?;
+                return Ok(true);
+            }
+
+            if let Some(matches) = matches.subcommand_matches("+schedule-setup") {
+                schedule::handle_schedule_setup(matches).await?;
+                return Ok(true);
+            }
+
+            if let Some(matches) = matches.subcommand_matches("+schedule-list") {
+                schedule::handle_schedule_list(matches).await?;
+                return Ok(true);
+            }
+
+            if let Some(matches) = matches.subcommand_matches("+schedule-cancel") {
+                schedule::handle_schedule_cancel(matches).await?;
                 return Ok(true);
             }
 

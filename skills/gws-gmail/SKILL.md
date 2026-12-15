@@ -30,6 +30,9 @@ gws gmail <resource> <method> [flags]
 | [`+forward`](../gws-gmail-forward/SKILL.md) | Forward a message to new recipients |
 | [`+read`](../gws-gmail-read/SKILL.md) | Read a message and extract its body or headers |
 | [`+watch`](../gws-gmail-watch/SKILL.md) | Watch for new emails and stream them as NDJSON |
+| [`+schedule-setup`](../gws-gmail-schedule-setup/SKILL.md) | Set up scheduled send (--send-at) for this account |
+| [`+schedule-list`](../gws-gmail-schedule-list/SKILL.md) | List scheduled messages and the worker's health |
+| [`+schedule-cancel`](../gws-gmail-schedule-cancel/SKILL.md) | Cancel a scheduled message before it is sent |
 
 ## API Resources
 

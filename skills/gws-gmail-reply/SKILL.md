@@ -37,6 +37,7 @@ gws gmail +reply --message-id <ID> --body <TEXT>
 | `--html` | — | — | Treat --body as HTML content (default is plain text) |
 | `--dry-run` | — | — | Show the request that would be sent without executing it |
 | `--draft` | — | — | Save as draft instead of sending |
+| `--send-at` | — | — | Schedule instead of sending now: 2026-12-16T09:00:00+03:30, local '2026-12-16 09:00' (account timezone), or relative +90m/+2h/+1d. Needs one-time `gmail +schedule-setup` |
 
 ## Examples
 
@@ -47,6 +48,7 @@ gws gmail +reply --message-id 18f1a2b3c4d --body 'Adding Dave' --to dave@example
 gws gmail +reply --message-id 18f1a2b3c4d --body '<b>Bold reply</b>' --html
 gws gmail +reply --message-id 18f1a2b3c4d --body 'Updated version' -a updated.docx
 gws gmail +reply --message-id 18f1a2b3c4d --body 'Draft reply' --draft
+gws gmail +reply --message-id 18f1a2b3c4d --body 'Later reply' --send-at '+1d'
 ```
 
 ## Tips
@@ -58,6 +60,7 @@ gws gmail +reply --message-id 18f1a2b3c4d --body 'Draft reply' --draft
 - With --html, the quoted block uses Gmail's gmail_quote CSS classes and preserves HTML formatting. Use fragment tags (<p>, <b>, <a>, etc.) — no <html>/<body> wrapper needed.
 - With --html, inline images in the quoted message are preserved via cid: references.
 - Use --draft to save the reply as a draft instead of sending it immediately.
+- Use --send-at to schedule it instead (e.g. --send-at '+2h'); run `gws gmail +schedule-setup` once first.
 - For reply-all, use +reply-all instead.
 
 ## See Also

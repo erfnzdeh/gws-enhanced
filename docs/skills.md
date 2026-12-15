@@ -45,6 +45,10 @@ Shortcut commands for common operations.
 | [gws-gmail-forward](../skills/gws-gmail-forward/SKILL.md) | Gmail: Forward a message to new recipients. |
 | [gws-gmail-read](../skills/gws-gmail-read/SKILL.md) | Gmail: Read a message and extract its body or headers. |
 | [gws-gmail-watch](../skills/gws-gmail-watch/SKILL.md) | Gmail: Watch for new emails and stream them as NDJSON. |
+| [gws-gmail-scheduled-send](../skills/gws-gmail-scheduled-send/SKILL.md) | Gmail: Schedule emails to send later (--send-at), list and cancel them. |
+| [gws-gmail-schedule-setup](../skills/gws-gmail-schedule-setup/SKILL.md) | Gmail: Set up scheduled send (--send-at) for this account. |
+| [gws-gmail-schedule-list](../skills/gws-gmail-schedule-list/SKILL.md) | Gmail: List scheduled messages and the worker's health. |
+| [gws-gmail-schedule-cancel](../skills/gws-gmail-schedule-cancel/SKILL.md) | Gmail: Cancel a scheduled message before it is sent. |
 | [gws-calendar-insert](../skills/gws-calendar-insert/SKILL.md) | Google Calendar: Create a new event. |
 | [gws-calendar-agenda](../skills/gws-calendar-agenda/SKILL.md) | Google Calendar: Show upcoming events across all calendars. |
 | [gws-docs-write](../skills/gws-docs-write/SKILL.md) | Google Docs: Append text to a document. |

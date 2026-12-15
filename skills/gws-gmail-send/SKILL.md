@@ -37,6 +37,7 @@ gws gmail +send --to <EMAILS> --subject <SUBJECT> --body <TEXT>
 | `--html` | — | — | Treat --body as HTML content (default is plain text) |
 | `--dry-run` | — | — | Show the request that would be sent without executing it |
 | `--draft` | — | — | Save as draft instead of sending |
+| `--send-at` | — | — | Schedule instead of sending now: 2026-12-16T09:00:00+03:30, local '2026-12-16 09:00' (account timezone), or relative +90m/+2h/+1d. Needs one-time `gmail +schedule-setup` |
 
 ## Examples
 
@@ -48,6 +49,8 @@ gws gmail +send --to alice@example.com --subject 'Hello' --body 'Hi!' --from ali
 gws gmail +send --to alice@example.com --subject 'Report' --body 'See attached' -a report.pdf
 gws gmail +send --to alice@example.com --subject 'Files' --body 'Two files' -a a.pdf -a b.csv
 gws gmail +send --to alice@example.com --subject 'Hello' --body 'Hi!' --draft
+gws gmail +send --to alice@example.com --subject 'Hello' --body 'Hi!' --send-at '2026-12-16T09:00:00+03:30'
+gws gmail +send --to alice@example.com --subject 'Hello' --body 'Hi!' --send-at '+2h'
 ```
 
 ## Tips
@@ -57,6 +60,7 @@ gws gmail +send --to alice@example.com --subject 'Hello' --body 'Hi!' --draft
 - Use -a/--attach to add file attachments. Can be specified multiple times. Total size limit: 25MB.
 - With --html, use fragment tags (<p>, <b>, <a>, <br>, etc.) — no <html>/<body> wrapper needed.
 - Use --draft to save the message as a draft instead of sending it immediately.
+- Use --send-at to schedule it instead (e.g. --send-at '+2h'); run `gws gmail +schedule-setup` once first.
 
 > [!CAUTION]
 > This is a **write** command — confirm with the user before executing.

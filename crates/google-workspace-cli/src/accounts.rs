@@ -55,6 +55,7 @@ const READ_HELPERS: &[&str] = &[
     "+read",
     "+sanitize-prompt",
     "+sanitize-response",
+    "+schedule-list",
     "+standup-report",
     "+triage",
     "+weekly-digest",
@@ -649,6 +650,9 @@ mod tests {
         assert_eq!(classify_helper("+triage"), Access::Read);
         assert_eq!(classify_helper("+agenda"), Access::Read);
         assert_eq!(classify_helper("+send"), Access::Write);
+        assert_eq!(classify_helper("+schedule-list"), Access::Read);
+        assert_eq!(classify_helper("+schedule-setup"), Access::Write);
+        assert_eq!(classify_helper("+schedule-cancel"), Access::Write);
         assert_eq!(classify_helper("+brand-new-helper"), Access::Write);
     }
 
